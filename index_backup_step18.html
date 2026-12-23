@@ -1,0 +1,327 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>PC Hardware Synergy Analyzer</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #101827;
+            color: #f1f5f9;
+        }
+
+        header {
+            padding: 24px;
+            text-align: center;
+            background: #19263b;
+            border-bottom: 1px solid #334155;
+        }
+
+        header h1 {
+            margin: 0 0 10px;
+            color: #38bdf8;
+        }
+
+        header p {
+            margin: 0;
+            color: #94a3b8;
+        }
+
+        main {
+            max-width: 1100px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+
+        .card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .card h2 {
+            margin-top: 0;
+            font-size: 19px;
+        }
+
+        input, select {
+            width: 100%;
+            background: #0f172a;
+            color: white;
+            padding: 12px;
+            border: 1px solid #475569;
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+
+        select {
+            min-height: 160px;
+        }
+
+        option {
+            padding: 8px;
+        }
+
+        button {
+            display: block;
+            width: 100%;
+            padding: 16px;
+            margin-top: 25px;
+            background: #0284c7;
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 17px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #0369a1;
+        }
+
+        .results {
+            margin-top: 30px;
+        }
+
+        .spec {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            border-bottom: 1px solid #334155;
+            padding: 8px 0;
+        }
+
+        .spec span:last-child {
+            text-align: right;
+        }
+
+        .error {
+            color: #fca5a5;
+            margin-top: 18px;
+        }
+
+        .note {
+            color: #94a3b8;
+            font-size: 13px;
+            margin-top: 12px;
+        }
+
+        @media (max-width: 700px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>PC Hardware Synergy Analyzer</h1>
+    <p>Configure your PC and explore hardware options</p>
+</header>
+
+<main>
+
+    <h2>Select Your PC Components</h2>
+    <p class="note">
+        Search by model or scroll through the available hardware.
+    </p>
+
+    <form method="POST">
+
+        <div class="grid">
+
+            {% for category, items in catalogs.items() %}
+
+            <div class="card">
+                <h2>{{ category.upper() }}</h2>
+
+                <input
+                    type="search"
+                    id="search-{{ category }}"
+                    placeholder="Search {{ category }}..."
+                    aria-label="Search {{ category }}">
+
+                <select
+                    id="{{ category }}"
+                    name="{{ category }}_id"
+                    size="6"
+                    required>
+
+                    {% for item in items %}
+                    <option value="{{ item.id }}">
+                        {{ item.label }}
+                    </option>
+                    {% endfor %}
+
+                </select>
+
+                <p class="note">
+                    {{ items|length }} models available
+                </p>
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+        <button type="submit">
+            Preview Selected Hardware
+        </button>
+
+    </form>
+
+    {% if error %}
+    <p class="error">{{ error }}</p>
+    {% endif %}
+
+    {% if selected %}
+
+    <div class="results">
+        <h2>Your Selected Hardware</h2>
+
+        <div class="grid">
+
+            {% for category, component in selected.items() %}
+
+            <div class="card">
+                <h2>{{ category.upper() }}</h2>
+
+                {% for key, value in component.items() %}
+
+                <div class="spec">
+                    <span>{{ key.replace('_', ' ').title() }}</span>
+                    <span>
+                        {{ value if value is not none else 'Unknown' }}
+                    </span>
+                </div>
+
+                {% endfor %}
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+        <p class="note">
+            <p class="note">
+            Compatibility analysis is currently available.
+            FPS prediction, bottleneck analysis, and monitor
+            Recommendations will be implemented in later stages.
+        </p>
+    </div>
+
+    {% endif %}
+
+{% if analysis %}
+
+<section class="results">
+
+    <h2>Hardware Compatibility Analysis</h2>
+
+    <div class="grid">
+
+        <div class="card">
+            <h2>CPU & Motherboard</h2>
+
+            <h3>{{ analysis.motherboard.status }}</h3>
+
+            <p>{{ analysis.motherboard.message }}</p>
+        </div>
+
+        <div class="card">
+            <h2>Power Supply</h2>
+
+            <h3>{{ analysis.psu.status }}</h3>
+
+            <p>{{ analysis.psu.message }}</p>
+        </div>
+
+    </div>
+
+    <p class="note">
+        Results are preliminary. Exact motherboard BIOS
+        support, power connectors and full system power
+        requirements must also be verified.
+    </p>
+
+</section>
+
+{% endif %}
+
+</main>
+
+<script>
+    const categories = [
+        "cpu", "gpu", "motherboard", "psu"
+    ];
+
+    categories.forEach(category => {
+        const select = document.getElementById(category);
+        const search = document.getElementById(
+            "search-" + category
+        );
+
+        // Preserve the complete hardware list
+        const allOptions = Array.from(select.options).map(
+            option => ({
+                value: option.value,
+                label: option.textContent.trim()
+            })
+        );
+
+        // Require the user to choose a component
+        select.selectedIndex = -1;
+
+        search.addEventListener("input", () => {
+            const term = search.value.toLowerCase();
+            const previousValue = select.value;
+
+            const matches = allOptions.filter(item =>
+                item.label.toLowerCase().includes(term)
+            );
+
+            select.replaceChildren();
+
+            matches.forEach(item => {
+                const option = new Option(
+                    item.label,
+                    item.value
+                );
+
+                select.add(option);
+            });
+
+            const previousIndex = matches.findIndex(
+                item => item.value === previousValue
+            );
+
+            select.selectedIndex = previousIndex;
+        });
+    });
+</script>
+
+
+
+</body>
+</html>

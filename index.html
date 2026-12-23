@@ -1,0 +1,785 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>PC Hardware Synergy Analyzer</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #101827;
+            color: #f1f5f9;
+        }
+
+        header {
+            padding: 24px;
+            text-align: center;
+            background: #19263b;
+            border-bottom: 1px solid #334155;
+        }
+
+        header h1 {
+            margin: 0 0 10px;
+            color: #38bdf8;
+        }
+
+        header p {
+            margin: 0;
+            color: #94a3b8;
+        }
+
+        main {
+            max-width: 1100px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+
+        .card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .card h2 {
+            margin-top: 0;
+            font-size: 19px;
+        }
+
+        input, select {
+            width: 100%;
+            background: #0f172a;
+            color: white;
+            padding: 12px;
+            border: 1px solid #475569;
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+
+        select {
+            min-height: 160px;
+        }
+
+        option {
+            padding: 8px;
+        }
+
+        button {
+            display: block;
+            width: 100%;
+            padding: 16px;
+            margin-top: 25px;
+            background: #0284c7;
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 17px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #0369a1;
+        }
+
+        .results {
+            margin-top: 30px;
+        }
+
+        .spec {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            border-bottom: 1px solid #334155;
+            padding: 8px 0;
+        }
+
+        .spec span:last-child {
+            text-align: right;
+        }
+
+        .error {
+            color: #fca5a5;
+            margin-top: 18px;
+        }
+
+        .note {
+            color: #94a3b8;
+            font-size: 13px;
+            margin-top: 12px;
+        }
+        .compact-select {
+            min-height: 0;
+            height: auto;
+        }
+
+        @media (max-width: 700px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        a {
+            color: #38bdf8;
+        }
+
+        a:hover {
+            color: #7dd3fc;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>PC Hardware Synergy Analyzer</h1>
+    <p>Configure your PC and explore hardware options</p>
+</header>
+
+<main>
+
+    <h2>Select Your PC Components</h2>
+    <p class="note">
+        Search by model or scroll through the available hardware.
+    </p>
+
+    <form method="POST">
+
+        <div class="grid">
+
+            {% for category, items in catalogs.items() %}
+
+            <div class="card">
+                <h2>{{ category.upper() }}</h2>
+
+                <input
+                    type="search"
+                    id="search-{{ category }}"
+                    placeholder="Search {{ category }}..."
+                    aria-label="Search {{ category }}">
+
+                <select
+                    id="{{ category }}"
+                    name="{{ category }}_id"
+                    size="6"
+                    data-saved-id="{{ selected_hardware.get(category, '') }}"
+                    required>
+
+                    {% for item in items %}
+                    <option value="{{ item.id }}">
+                        {{ item.label }}
+                    </option>
+                    {% endfor %}
+
+                </select>
+
+                <p class="note">
+                    {{ items|length }} models available
+                </p>
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+<h2>Gaming Performance Settings</h2>
+
+<div class="grid">
+
+    <div class="card">
+        <h2>Game</h2>
+        <select class="compact-select"
+                name="game" required>
+
+            <option value="">Select a game</option>
+
+            {% for game in fps_options.games %}
+            <option value="{{ game }}"
+                {% if fps_form.game == game %}
+                    selected
+                {% endif %}>
+                {{ game }}
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="card">
+        <h2>Resolution</h2>
+        <select class="compact-select"
+                name="resolution" required>
+
+            <option value="">Select resolution</option>
+
+            {% for res in fps_options.resolutions %}
+            <option value="{{ res }}"
+                {% if fps_form.resolution == res %}
+                    selected
+                {% endif %}>
+                {{ res }}
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="card">
+        <h2>Graphics Preset</h2>
+        <select class="compact-select"
+                name="preset_id" required>
+
+            <option value="">Select preset</option>
+
+            {% for preset in fps_options.presets %}
+            <option value="{{ preset }}"
+                {% if fps_form.preset_id == preset %}
+                    selected
+                {% endif %}>
+                {{ preset|title }}
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+
+</div>
+
+        <button type="submit">
+            Analyze PC
+        </button>
+
+    </form>
+
+    {% if error %}
+    <p class="error">{{ error }}</p>
+    {% endif %}
+
+    {% if selected %}
+
+    <div class="results">
+        <h2>Your Selected Hardware</h2>
+
+        <div class="grid">
+
+            {% for category, component in selected.items() %}
+
+            <div class="card">
+                <h2>{{ category.upper() }}</h2>
+
+                {% for key, value in component.items() %}
+
+                <div class="spec">
+                    <span>{{ key.replace('_', ' ').title() }}</span>
+                    <span>
+                        {{ value if value is not none else 'Unknown' }}
+                    </span>
+                </div>
+
+                {% endfor %}
+            </div>
+
+            {% endfor %}
+
+        </div>
+        
+        <p class="note">
+            Hardware compatibility, measured gaming FPS results,
+            and monitor recommendations are available.
+            Machine learning predictions, bottleneck analysis,
+            and hardware upgrade suggestions are under development.
+        </p>
+
+    </div>
+
+    {% endif %}
+
+{% if analysis %}
+
+<section class="results">
+
+{% if build_summary %}
+
+<section class="results">
+
+{% if build_summary %}
+
+{% endif %}
+
+    <h2>Overall PC Compatibility</h2>
+
+    <div class="card">
+
+        <h2>{{ build_summary.status }}</h2>
+
+        <p>{{ build_summary.message }}</p>
+
+        {% for item in build_summary.details %}
+
+        <div class="spec">
+            <span>{{ item.component }}</span>
+            <span>{{ item.status }}</span>
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+</section>
+
+{% endif %}
+
+    <h2>Hardware Compatibility Analysis</h2>
+
+    <div class="grid">
+
+        <div class="card">
+            <h2>CPU & Motherboard</h2>
+
+            <h3>{{ analysis.motherboard.status }}</h3>
+
+            <p>{{ analysis.motherboard.message }}</p>
+        </div>
+
+        <div class="card">
+            <h2>Power Supply</h2>
+
+            <h3>{{ analysis.psu.status }}</h3>
+
+            <p>{{ analysis.psu.message }}</p>
+        </div>
+
+    </div>
+
+    <p class="note">
+        Results are preliminary. Exact motherboard BIOS
+        support, power connectors and full system power
+        requirements must also be verified.
+    </p>
+
+</section>
+
+{% endif %}
+
+{% if selected %}
+
+<section class="results">
+
+    <h2>Gaming Performance Results</h2>
+
+    {% if fps_matches %}
+
+        {% for result in fps_matches %}
+
+        <div class="card">
+
+            <h2>{{ result.game }}</h2>
+
+            <p class="note">
+                {{ result.cpu }} +
+                {{ result.gpu }}
+            </p>
+
+            <p>
+                {{ result.resolution }} |
+                {{ result.preset_id|title }}
+            </p>
+
+            <div class="grid">
+
+                <div class="card">
+                    <h2>Average FPS</h2>
+
+                    <h1 style="color:#38bdf8;">
+                        {{ result.avg_fps }}
+                    </h1>
+                </div>
+
+                <div class="card">
+                    <h2>1% Low FPS</h2>
+
+                    <h1 style="color:#38bdf8;">
+                        {{ result.low_fps
+                           if result.low_fps is not none
+                           else "Not available" }}
+                    </h1>
+                </div>
+
+            </div>
+
+            <p class="note">
+                Reported benchmark source:
+                {{ result.dataset }}
+            </p>
+
+            {% if result.source_url %}
+            <p>
+                <a href="{{ result.source_url }}"
+                   target="_blank"
+                   rel="noopener noreferrer">
+                    View benchmark source
+                </a>
+            </p>
+            {% endif %}
+
+        </div>
+
+        {% endfor %}
+
+    {% else %}
+
+        <div class="card">
+            <h2>No Matching Benchmark</h2>
+
+            <p>
+                {{ fps_message or
+                "No exact benchmark is available for this configuration." }}
+            </p>
+
+            <p class="note">
+                The selected hardware is still available
+                for compatibility analysis. FPS prediction
+                is not yet supported for this combination.
+            </p>
+        </div>
+
+    {% endif %}
+
+</section>
+
+{% endif %}
+
+{% if monitor_recommendation and not (build_summary and build_summary.blocked) %}
+
+{% if ml_prediction and not
+      (build_summary and build_summary.blocked) %}
+
+<section class="results">
+
+    <h2>Experimental Random Forest Prediction</h2>
+
+    <div class="card">
+
+        <p>
+            Model: {{ ml_prediction.model }}
+        </p>
+
+        <div class="grid">
+
+            <div class="card">
+                <h2>ML Estimated Average FPS</h2>
+
+                <h1 style="color:#38bdf8;">
+                    {{ ml_prediction.avg_fps }}
+                </h1>
+            </div>
+
+            <div class="card">
+                <h2>ML Estimated 1% Low FPS</h2>
+
+                <h1 style="color:#38bdf8;">
+                    {{ ml_prediction.low_fps }}
+                </h1>
+            </div>
+
+        </div>
+
+        <p><strong>{{ ml_prediction.status }}</strong></p>
+
+        <p class="note">
+            These values are generated by the trained
+            Random Forest model using a configuration
+            present in its training dataset.
+
+            They demonstrate model inference, not
+            independent predictive accuracy.
+
+            The model has limited hardware coverage
+            and must not be used as a universal
+            gaming FPS calculator.
+        </p>
+
+    </div>
+
+</section>
+
+{% endif %}
+
+<section class="results">
+
+    <h2>Monitor Recommendation</h2>
+
+    <div class="grid">
+
+        <div class="card">
+            <h2>Tested Resolution</h2>
+            <h1>{{ monitor_recommendation.resolution }}</h1>
+        </div>
+
+        <div class="card">
+            <h2>Suggested Refresh Rate</h2>
+            <h1>
+                {{ monitor_recommendation.refresh_rate }}Hz
+            </h1>
+        </div>
+
+    </div><br>
+
+    <div class="card">
+        <h2>Recommendation Explanation</h2>
+
+        <p>
+            {{ monitor_recommendation.message }}
+        </p>
+
+        <p class="note">
+            This is a preliminary recommendation based
+            on the selected game's measured results.
+            Other resolutions require separate
+            benchmark evidence.
+        </p>
+    </div>
+
+</section>
+
+{% endif %}
+
+
+
+{% if upgrade_recommendations and not (build_summary and build_summary.blocked) %}
+
+<section class="results">
+
+    <h2>Hardware Upgrade Recommendations</h2>
+
+    <div class="card">
+        <p>{{ upgrade_recommendations.message }}</p>
+    </div><br>
+
+    <div class="grid">
+
+        <!-- CPU upgrades -->
+        <div class="card">
+            <h2>CPU Upgrade Suggestions</h2>
+
+            {% if upgrade_recommendations.cpu %}
+
+                {% for item in upgrade_recommendations.cpu %}
+
+                <h3>{{ item.model }}</h3>
+
+                <p>
+                    Alternative benchmark:
+                    {{ item.avg_fps|round(1) }} FPS
+                </p>
+
+                <p>
+                    Potential FPS increase:
+                    <strong>
+                        +{{ item.gain|round(1) }}%
+                    </strong>
+                </p>
+
+                <p>
+                    <strong>{{ item.status }}</strong>
+                </p>
+
+                <p class="note">{{ item.detail }}</p>
+
+                <hr>
+
+                {% endfor %}
+
+            {% else %}
+
+                <p class="note">
+                    No faster CPU alternatives found
+                    for this tested configuration.
+                </p>
+
+            {% endif %}
+        </div>
+
+        <!-- GPU upgrades -->
+        <div class="card">
+            <h2>GPU Upgrade Suggestions</h2>
+
+            {% if upgrade_recommendations.gpu %}
+
+                {% for item in upgrade_recommendations.gpu %}
+
+                <h3>{{ item.model }}</h3>
+
+                <p>
+                    Alternative benchmark:
+                    {{ item.avg_fps|round(1) }} FPS
+                </p>
+
+                <p>
+                    Potential FPS increase:
+                    <strong>
+                        +{{ item.gain|round(1) }}%
+                    </strong>
+                </p>
+
+                <p>
+                    <strong>{{ item.status }}</strong>
+                </p>
+
+                <p class="note">{{ item.detail }}</p>
+
+                <hr>
+
+                {% endfor %}
+
+            {% else %}
+
+                <p class="note">
+                    No faster GPU alternatives found
+                    for this tested configuration.
+                </p>
+
+            {% endif %}
+        </div>
+
+    </div>
+
+    <p class="note">
+        Recommendations use reported benchmark
+        differences. Real gaming performance may
+        vary. Motherboard, BIOS, cooling, PSU
+        connectors and pricing require verification.
+    </p>
+
+</section>
+
+{% endif %}
+
+{% if analysis and analysis.ram %}
+
+<section class="results">
+
+    <h2>RAM Compatibility Analysis</h2>
+
+    <div class="card">
+
+        <h2>RAM & Motherboard</h2>
+
+        <h3>{{ analysis.ram.status }}</h3>
+
+        <p>{{ analysis.ram.message }}</p>
+
+        <p class="note">
+            DDR type is checked automatically.
+            RAM speed, capacity limits, memory slots
+            and manufacturer support lists still
+            require verification.
+        </p>
+
+    </div>
+
+</section>
+
+{% endif %}
+
+{% if analysis and analysis.get("storage") %}
+
+<section class="results">
+
+    <h2>Storage Compatibility Analysis</h2>
+
+    <div class="card">
+
+        <h2>Storage & Motherboard</h2>
+
+        <h3>{{ analysis.storage.status }}</h3>
+
+        <p>{{ analysis.storage.message }}</p>
+
+        <p class="note">
+            This is a preliminary interface check.
+            Storage slot availability, PCIe generation,
+            SATA connections, case mounting and
+            power requirements require verification.
+        </p>
+
+    </div>
+
+</section>
+
+{% endif %}
+
+</main>
+
+<script>
+    const categories = [
+        "cpu", "gpu", "motherboard", "psu"
+    ];
+
+    categories.forEach(category => {
+        const select = document.getElementById(category);
+        const search = document.getElementById(
+            "search-" + category
+        );
+
+        // Preserve the complete hardware list
+        const allOptions = Array.from(select.options).map(
+            option => ({
+                value: option.value,
+                label: option.textContent.trim()
+            })
+        );
+
+        // Require the user to choose a component
+        const savedId = select.dataset.savedId;
+
+        if (savedId) {
+            select.value = savedId;
+        } else {
+            select.selectedIndex = -1;
+        }
+
+        search.addEventListener("input", () => {
+            const term = search.value.toLowerCase();
+            const previousValue = select.value;
+
+            const matches = allOptions.filter(item =>
+                item.label.toLowerCase().includes(term)
+            );
+
+            select.replaceChildren();
+
+            matches.forEach(item => {
+                const option = new Option(
+                    item.label,
+                    item.value
+                );
+
+                select.add(option);
+            });
+
+            const previousIndex = matches.findIndex(
+                item => item.value === previousValue
+            );
+
+            select.selectedIndex = previousIndex;
+        });
+    });
+</script>
+
+
+
+</body>
+</html>

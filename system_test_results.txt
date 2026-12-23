@@ -1,0 +1,19 @@
+test_01_homepage (__main__.TestPCAnalyzer.test_01_homepage) ... ok
+test_02_ddr4_incompatible (__main__.TestPCAnalyzer.test_02_ddr4_incompatible) ... ok
+test_03_ddr5_match (__main__.TestPCAnalyzer.test_03_ddr5_match) ... ok
+test_04_pcie4_storage (__main__.TestPCAnalyzer.test_04_pcie4_storage) ... ok
+test_05_pcie5_speed_limit (__main__.TestPCAnalyzer.test_05_pcie5_speed_limit) ... ok
+test_06_psu_warning (__main__.TestPCAnalyzer.test_06_psu_warning) ... ok
+test_07_missing_benchmark (__main__.TestPCAnalyzer.test_07_missing_benchmark) ... ok
+test_08_analyze_pc (__main__.TestPCAnalyzer.test_08_analyze_pc) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.869s
+
+OK
+
+=== WEBSITE SECTION CHECK ===
+PASS: Overall PC Compatibility
+PASS: Gaming Performance Results
+PASS: RAM Compatibility Analysis
+PASS: Storage Compatibility Analysis
